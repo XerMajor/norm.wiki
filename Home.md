@@ -16,7 +16,8 @@ Let’s look how to use NORM with SQLite database in C#. First of all you need t
 ```C#
 public class SQLiteDatabase : SQLite.SQLiteDatabase 
 { 
-    public SQLiteDatabase() : base(ConfigurationManager.ConnectionStrings["SQLiteDatabase"].ConnectionString) 
+    public SQLiteDatabase() : 
+        base(ConfigurationManager.ConnectionStrings["SQLiteDatabase"].ConnectionString) 
     {
     } 
 }
@@ -25,7 +26,8 @@ public class SQLiteDatabase : SQLite.SQLiteDatabase
 Connection string in app.config: 
 ```XML
 <connectionStrings>
-    <add name="SQLiteDatabase" connectionString="Data Source=NormExample.db3;Version=3;New=True;" />
+    <add name="SQLiteDatabase"
+        connectionString="Data Source=NormExample.db3;Version=3;New=True;" />
 </connectionStrings>
 ```
 
@@ -94,20 +96,36 @@ CREATE TABLE Bill (
 );
 ```
 
-CRUD Operations
+## CRUD Operations
 
-Let’s look how to code simple CRUD operations.
+Let’s look how to code simple [CRUD](http://en.wikipedia.org/wiki/Create,_read,_update_and_delete) operations.
 
-Create record: 
+Create record:
+```C#
 public void Create()
 { 
-var bill = new Bill { Name = "NORM Example bill", Date = DateTime.Now, StartDate = DateTime.Now.AddMonths(-1), EndDate = DateTime.Now.AddMonths(1), UserId = 0, NextBillId = null, PrevBillId = null, Type = Bill.BillType.Simple };
+    var bill = new Bill 
+    { 
+        Name = "NORM Example bill", 
+        Date = DateTime.Now, 
+        StartDate = DateTime.Now.AddMonths(-1), 
+        EndDate = DateTime.Now.AddMonths(1), 
+        UserId = 0, 
+        NextBillId = null, 
+        PrevBillId = null, 
+        Type = Bill.BillType.Simple 
+    };
 
-        bill.Save();
-    }
+    bill.Save();
+}
 ```
 
-Retrieve record(s): ``` public IEnumerable Retrieve() { return Bill.GetAll(); }
+Retrieve record(s):
+```C#
+    public IEnumerable Retrieve() 
+    { 
+        return Bill.GetAll(); 
+    }
 
     public Bill Retrieve(int id)
     {
@@ -131,23 +149,52 @@ Retrieve record(s): ``` public IEnumerable Retrieve() { return Bill.GetAll(); }
     }
 ```
 
-Update record: public void Update(int id, string newName) { var bill = Bill.GetById(id); bill.Name = newName; bill.Save(); }
-
-Delete record: ``` public void Delete(int id) { Bill.RemoveById(id); }
-
-    public void Delete(Bill bill)
-    {
-        bill.Remove();
-    }
+Update record:
+```C#
+public void Update(int id, string newName) 
+{
+    var bill = Bill.GetById(id);
+    bill.Name = newName; 
+    bill.Save(); 
+}
 ```
 
-Database migrations (Database versioning)
+Delete record: 
+```C#
+public void Delete(int id) 
+{
+    Bill.RemoveById(id); 
+}
 
-If you want to use database migrations you can do it with NORM. To use database migrations you need: 1. Table to store current database version 1. Migration objects (SQL scripts) marked with some version
+public void Delete(Bill bill)
+{
+    bill.Remove();
+}
+```
 
-In order to use database migrations, you should first create a new .NET Console Application, reference the NORM.dll assembly and set the database: public class SQLiteDatabase : SQLite.SQLiteDatabase { public SQLiteDatabase() : base(ConfigurationManager.ConnectionStrings["SQLiteDatabase"].ConnectionString) { } }
+## Database migrations (Database versioning)
 
-Next, you should map a table to store the current database version. If you already have Settings table (or smth like this) with columns Name and Value (at least) you can use it to store database version as shown here: ``` [Table("Settings")] public class Settings : BaseEntity, ISettingsEntity { public string NameColumn { get { return "Name"; } }
+If you want to use database migrations you can do it with NORM. To use database migrations you need:
+* Table to store current database version
+* Migration objects (SQL scripts) marked with some version
+
+In order to use database migrations, you should first create a new .NET Console Application, reference the NORM.dll assembly and set the database:
+```C#
+public class SQLiteDatabase : SQLite.SQLiteDatabase 
+{ 
+    public SQLiteDatabase() : 
+        base(ConfigurationManager.ConnectionStrings["SQLiteDatabase"].ConnectionString) 
+    { 
+    } 
+}
+```
+
+Next, you should map a table to store the current database version. If you already have Settings table (or smth like this) with columns Name and Value (at least) you can use it to store database version as shown here: 
+```C#
+[Table("Settings")] 
+public class Settings : BaseEntity, ISettingsEntity 
+{ 
+    public string NameColumn { get { return "Name"; } }
 
     public string ValueColumn
     {
@@ -156,7 +203,12 @@ Next, you should map a table to store the current database version. If you alrea
 }
 ```
 
-Otherwise you can add a new entity named Settings, the table will be created automatically before applying first migration: ``` [Table("Settings")] public class Settings : BaseEntity, ISettingsEntity { public string NameColumn { get { return "Name"; } }
+Otherwise you can add a new entity named Settings, the table will be created automatically before applying first migration: 
+```C# 
+[Table("Settings")] 
+public class Settings : BaseEntity, ISettingsEntity 
+{ 
+    public string NameColumn { get { return "Name"; } }
 
     public string ValueColumn
     {
@@ -171,10 +223,34 @@ Otherwise you can add a new entity named Settings, the table will be created aut
 }
 ```
 
-Database version will be stored in the table 'Settings' as a record { Name: 'DBVersion', Value: '' }.
+Database version will be stored in the table 'Settings' as a record `{ Name: 'DBVersion', Value: '' }`.
 
-So, we are ready to write our first migration. Let me add new column 'Counter' to the table Bill. To do it I add new migration class: [Version(1)] public class V1 : BaseMigration { public override string Up { get { return @"ALTER TABLE Bill ADD Counter INTEGER;"; } } }
+So, we are ready to write our first migration. Let me add new column 'Counter' to the table Bill. To do it I add new migration class: 
+```C#
+[Version(1)] 
+public class V1 : BaseMigration 
+{ 
+    public override string Up 
+    { 
+        get 
+        { 
+            return @"ALTER TABLE Bill ADD Counter INTEGER;"; 
+        } 
+    }
+}
+```
 
-To apply all migrations you should do this: static void Main(string[] args) { Console.WriteLine(@"Performing database migration..."); new Migrator<SQLiteDatabase, Settings>().MigrateToLast(); }
+To apply all migrations you should do this: 
+```C#
+static void Main(string[] args) 
+{ 
+    Console.WriteLine(@"Performing database migration..."); 
+    new Migrator<SQLiteDatabase, Settings>().MigrateToLast(); 
+}
+```
 
 MigrateToLast method will apply all migrations in your project one by one (if its version higher than current database version) and will increment current version.
+
+## Downloads
+* Only binaries: [NORM.zip](https://storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/norm/NORM.zip)
+* Sources and examples: [NORM.sources.zip](https://storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/norm/NORM.sources.zip)
