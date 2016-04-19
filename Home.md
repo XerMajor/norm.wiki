@@ -1,29 +1,44 @@
-NORM is Lightweight .NET 2.0 Active Record ORM
+# NORM is Lightweight .NET 2.0 [Active Record](http://martinfowler.com/eaaCatalog/activeRecord.html) ORM
 
-NORM lets you create object-relational mapping to databases in any .NET projects. Current version works with SQL Server and SQLite databases, but NORM can be extended to work with other databases as well.
+NORM lets you create object-relational mapping to databases in any .NET projects. Current version works with **SQL Server** and **SQLite databases**, but NORM can be extended to work with other databases as well.
 
 NORM and NORM35 is distributed under an open-source license (MIT) that doesn't place any restrictions on what you can do with the source code.
 
-Features
+## Features
 
-In addition to object-relational mapping NORM can also do database migrations (see examples).
+In addition to object-relational mapping NORM can also do **database migrations** (see examples).
 
-NORM35 is a version for .NET 3.5, NORM35 is currently in development. NORM35 will be much faster, and will support Expression Filters and enhanced SQL Server migrations.
+**NORM35** is a version for .NET 3.5, NORM35 is currently in development. NORM35 will be much faster, and will support Expression Filters and enhanced SQL Server migrations.
 
-How to use
+## How to use
 
 Let’s look how to use NORM with SQLite database in C#. First of all you need to create entities and configure a database.
+```C#
+public class SQLiteDatabase : SQLite.SQLiteDatabase 
+{ 
+    public SQLiteDatabase() : base(ConfigurationManager.ConnectionStrings["SQLiteDatabase"].ConnectionString) 
+    {
+    } 
+}
+```
 
-public class SQLiteDatabase : SQLite.SQLiteDatabase { public SQLiteDatabase() : base(ConfigurationManager.ConnectionStrings["SQLiteDatabase"].ConnectionString) { } }
+Connection string in app.config: 
+```XML
+<connectionStrings>
+    <add name="SQLiteDatabase" connectionString="Data Source=NormExample.db3;Version=3;New=True;" />
+</connectionStrings>
+```
 
-Connection string in app.config: <connectionStrings> <add name="SQLiteDatabase" connectionString="Data Source=NormExample.db3;Version=3;New=True;" /> </connectionStrings>
-
-Create your entities like this: 
- /// 
+Create your entities like this:
+```C#
+/// 
 /// Column names should exactly match property names. 
 /// Table should contain autoincrement integer primary key with name "Id" (inherited from BaseEntity). 
-/// [Table("Bill")] public class Bill : BaseEntity 
-{ public enum BillType { Simple = 0, Complex = 1 }
+/// 
+[Table("Bill")] 
+public class Bill : BaseEntity 
+{ 
+    public enum BillType { Simple = 0, Complex = 1 }
 
     [Column]
     public string Name { get; set; }
@@ -54,11 +69,30 @@ Create your entities like this:
         get { return NextBillId.HasValue ? GetById(NextBillId.Value) : null; }
     }
 }
+```
 
+Create table in a database if it doesn't exist: 
+```C#
+public void CreateTable() 
+{
+    Bill.CreateTableIfNotExist(); 
+}
+```
 
-Create table in a database if it doesn't exist: public void CreateTable() { Bill.CreateTableIfNotExist(); }
-
-The database NormExample.db3 will be created in bin folder. Table will be created with such SQL (Date type is TEXT in SQLite): CREATE TABLE Bill( Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT, Date TEXT NOT NULL, StartDate TEXT NOT NULL, EndDate TEXT NOT NULL, UserId INTEGER NOT NULL, Type INTEGER NOT NULL, NextBillId INTEGER, PrevBillId INTEGER );
+The database NormExample.db3 will be created in bin folder. Table will be created with such SQL (Date type is TEXT in SQLite):
+```SQL
+CREATE TABLE Bill (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT, 
+    Name TEXT, 
+    Date TEXT NOT NULL, 
+    StartDate TEXT NOT NULL, 
+    EndDate TEXT NOT NULL, 
+    UserId INTEGER NOT NULL,
+    Type INTEGER NOT NULL, 
+    NextBillId INTEGER, 
+    PrevBillId INTEGER
+);
+```
 
 CRUD Operations
 
